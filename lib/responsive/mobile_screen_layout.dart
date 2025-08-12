@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:instagram/providers/user_provider.dart';
 import 'package:instagram/utils/colors.dart';
+import 'package:instagram/utils/global_variables.dart';
 import 'package:provider/provider.dart';
 import 'package:instagram/models/user.dart' as model;
 
@@ -67,13 +68,7 @@ class _mobileScreenLayoutState extends State<mobileScreenLayout> {
         controller: pageController,
         onPageChanged: onPageChanged,
         physics: NeverScrollableScrollPhysics(),
-        children: [
-          Center(child: Text("feed"),),
-          Center(child: Text("search"),),
-          Center(child: Text("add post"),),
-          Center(child: Text("notif"),),
-          Center(child: Text("profile"),),
-        ],
+        children: homeScreenItems
       ),
       bottomNavigationBar: CupertinoTabBar(
         items: [
