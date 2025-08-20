@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:instagram/models/user.dart';
 import 'package:instagram/providers/user_provider.dart';
 import 'package:instagram/resources/firestore_method.dart';
 import 'package:instagram/screens/comments_screen.dart';
 import 'package:instagram/utils/colors.dart';
+import 'package:instagram/utils/dimensions.dart';
+import 'package:instagram/utils/utils.dart';
 import 'package:instagram/widgets/like_animation.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -19,12 +22,41 @@ class postCard extends StatefulWidget {
 
 class _postCardState extends State<postCard> {
   bool isLikeAnimating = false;
+  int commentLen = 0;
+
+
+  @override
+  void initState() {
+    super.initState();
+    getComments();
+  }
+
+
+  void getComments() async {
+    try {
+      QuerySnapshot snap = await FirebaseFirestore.instance.collection('posts').doc(widget.snap['postId']).collection('comments').get();
+
+      commentLen = snap.docs.length;
+    } catch (e) {
+      showSnackBar(e.toString(), context);
+    }
+    setState(() {
+
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final User user = Provider.of<UserProvider>(context).getUser!;
+    final width = MediaQuery.of(context).size.width;
     return Container(
-      color: mobileBackgroundColor,
+      decoration: BoxDecoration(
+        color: mobileBackgroundColor,
+        border: Border.all(
+          color: width > webScreenSize ? secondaryColor : primaryColor,
+        )
+      ),
+
       padding: EdgeInsets.symmetric(vertical: 10),
 
       child: Column(
@@ -71,7 +103,10 @@ class _postCardState extends State<postCard> {
                           children: ['Delete']
                               .map(
                                 (e) => InkWell(
-                                  onTap: () {},
+                                  onTap: () async {
+                                    FirestoreMethods().deletePost(widget.snap['postId']);
+                                    Navigator.of(context).pop();
+                                  },
                                   child: Container(
                                     padding: EdgeInsets.symmetric(
                                       vertical: 12,
@@ -154,7 +189,9 @@ class _postCardState extends State<postCard> {
               ),
               IconButton(onPressed: () {
                 Navigator.push(context, MaterialPageRoute(builder: (BuildContext){
-                  return commentsScreen();
+                  return commentsScreen(
+                    snap: widget.snap,
+                  );
                 }));
               }, icon: Icon(Icons.chat)),
               IconButton(onPressed: () {}, icon: Icon(Icons.send)),
@@ -200,7 +237,7 @@ class _postCardState extends State<postCard> {
                   child: InkWell(
                     onTap: () {},
                     child: Text(
-                      'View all 200 comment',
+                      'View all $commentLen comment',
                       style: TextStyle(fontSize: 16, color: secondaryColor),
                     ),
                   ),

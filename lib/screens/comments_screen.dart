@@ -1,18 +1,32 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:instagram/resources/firestore_method.dart';
 import 'package:instagram/utils/colors.dart';
-
+import 'package:provider/provider.dart';
+import '../providers/user_provider.dart';
 import '../widgets/comment_card.dart';
 
 class commentsScreen extends StatefulWidget {
-  const commentsScreen({super.key});
+  final snap;
+
+  const commentsScreen({super.key, required this.snap});
 
   @override
   State<commentsScreen> createState() => _commentsScreenState();
 }
 
 class _commentsScreenState extends State<commentsScreen> {
+  final TextEditingController _commentController = TextEditingController();
+
+  @override
+  void dispose() {
+    super.dispose();
+    _commentController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final user = Provider.of<UserProvider>(context).getUser;
     return Scaffold(
       appBar: AppBar(
         title: Text('Comments', style: TextStyle(color: Colors.white)),
@@ -20,8 +34,27 @@ class _commentsScreenState extends State<commentsScreen> {
         backgroundColor: mobileBackgroundColor,
       ),
 
+      body: StreamBuilder(
+        stream: FirebaseFirestore.instance
+            .collection('posts')
+            .doc(widget.snap['postId'])
+            .collection('comments')
+            .orderBy('datePublished', descending: true)
+            .snapshots(),
 
-      body: commentCard(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(child: CircularProgressIndicator());
+          }
+
+          return ListView.builder(
+            itemCount: (snapshot.data! as dynamic).docs.length,
+            itemBuilder: (context, index) => commentCard(
+              snap: (snapshot.data! as dynamic).docs[index].data(),
+            ),
+          );
+        },
+      ),
 
       bottomNavigationBar: SafeArea(
         child: Container(
@@ -29,48 +62,45 @@ class _commentsScreenState extends State<commentsScreen> {
           margin: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 8,
-          ),
+          padding: EdgeInsets.only(left: 16, right: 8),
           child: Row(
             children: [
               CircleAvatar(
-                backgroundImage: NetworkImage(
-                  'https://i.pinimg.com/736x/09/0b/bc/090bbcffd9c72bc9dbcc34506b7cdcc4.jpg'
-                ),
+                backgroundImage: NetworkImage(user!.photoUrl),
                 radius: 18,
               ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 16.0, right: 8),
                   child: TextField(
+                    controller: _commentController,
                     decoration: InputDecoration(
-                      hintText: 'Comment as username',
-                      border: InputBorder.none
+                      hintText: 'Comment as ${user.username}',
+                      border: InputBorder.none,
                     ),
                   ),
                 ),
               ),
               InkWell(
-                onTap: () {
+                onTap: () async {
+                  await FirestoreMethods().postComment(
+                    widget.snap['postId'],
+                    _commentController.text,
+                    user.uid,
+                    user.username,
+                    user.photoUrl,
+                  );
+                  setState(() {
+                    _commentController.text = '';
+                  });
                 },
                 child: Container(
-                  padding: EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 8,
-                  ),
-                  child: Text(
-                    'Post',
-                    style: TextStyle(
-                      color: Colors.blue
-                    ),
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                  child: Text('Post', style: TextStyle(color: Colors.blue)),
                 ),
-              )
+              ),
             ],
           ),
-
         ),
       ),
     );
